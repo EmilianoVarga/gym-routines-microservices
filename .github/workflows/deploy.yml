@@ -1,0 +1,48 @@
+name: Build and Deploy to DOKS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install doctl
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Log in to DOCR
+        run: doctl registry login --expiry-seconds 1200
+
+      - name: Build auth-service image
+        run: docker build -t registry.digitalocean.com/${{ secrets.DOCR_REGISTRY_NAME }}/auth-service:${{ github.sha }} ./auth-service
+
+      - name: Build routines-service image
+        run: docker build -t registry.digitalocean.com/${{ secrets.DOCR_REGISTRY_NAME }}/routines-service:${{ github.sha }} ./routines-service
+
+      - name: Build progress-service image
+        run: docker build -t registry.digitalocean.com/${{ secrets.DOCR_REGISTRY_NAME }}/progress-service:${{ github.sha }} ./progress-service
+
+      - name: Push images
+        run: |
+          docker push registry.digitalocean.com/${{ secrets.DOCR_REGISTRY_NAME }}/auth-service:${{ github.sha }}
+          docker push registry.digitalocean.com/${{ secrets.DOCR_REGISTRY_NAME }}/routines-service:${{ github.sha }}
+          docker push registry.digitalocean.com/${{ secrets.DOCR_REGISTRY_NAME }}/progress-service:${{ github.sha }}
+
+      - name: Save kubeconfig
+        run: doctl kubernetes cluster kubeconfig save ${{ secrets.DOKS_CLUSTER_NAME }}
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Deploy with Helm
+        run: |
+          helm upgrade --install gym-routines ./helm/gym-routines \
+            --set registry=registry.digitalocean.com/${{ secrets.DOCR_REGISTRY_NAME }} \
+            --set imageTag=${{ github.sha }}

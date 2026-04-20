@@ -1,0 +1,23 @@
+namespace: gym-routines
+registry: registry.digitalocean.com/TU_REGISTRY
+imageTag: latest
+services:
+  auth:
+    name: auth-service
+    image: auth-service
+    port: 8000
+    replicas: 1
+  routines:
+    name: routines-service
+    image: routines-service
+    port: 8000
+    replicas: 1
+  progress:
+    name: progress-service
+    image: progress-service
+    port: 8000
+    replicas: 1
+ingress:
+  enabled: false
+  className: nginx
+  host: gym.local

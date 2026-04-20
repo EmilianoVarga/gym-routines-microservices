@@ -1,0 +1,5 @@
+apiVersion: v2
+name: gym-routines
+version: 0.1.0
+appVersion: '1.0.0'
+description: Microservicios para seguimiento de rutinas de gimnasio

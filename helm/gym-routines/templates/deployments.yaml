@@ -1,0 +1,51 @@
+{{- $ns := .Values.namespace -}}
+{{- $registry := .Values.registry -}}
+{{- $tag := .Values.imageTag -}}
+{{- range $key, $svc := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $svc.name }}
+  namespace: {{ $ns }}
+spec:
+  replicas: {{ $svc.replicas }}
+  selector:
+    matchLabels:
+      app: {{ $svc.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $svc.name }}
+    spec:
+      containers:
+        - name: {{ $svc.name }}
+          image: {{ $registry }}/{{ $svc.image }}:{{ $tag }}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: {{ $svc.port }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ $svc.port }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ $svc.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $svc.name }}
+  namespace: {{ $ns }}
+spec:
+  selector:
+    app: {{ $svc.name }}
+  ports:
+    - port: 80
+      targetPort: {{ $svc.port }}
+{{- end }}

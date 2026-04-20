@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: routines-service
+  namespace: gym-routines
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: routines-service
+  template:
+    metadata:
+      labels:
+        app: routines-service
+    spec:
+      containers:
+        - name: routines-service
+          image: registry.digitalocean.com/TU_REGISTRY/routines-service:latest
+          ports:
+            - containerPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: routines-service
+  namespace: gym-routines
+spec:
+  selector:
+    app: routines-service
+  ports:
+    - port: 80
+      targetPort: 8000
